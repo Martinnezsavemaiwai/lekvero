@@ -38,6 +38,7 @@ export type IngestResult =
       readonly status: 'ok';
       readonly importRunId: number;
       readonly drawDate: string;
+      readonly rawPayloadId: number;
       readonly resultSetId: number;
       readonly version: number;
       readonly outcome: 'created' | 'unchanged';
@@ -217,6 +218,7 @@ export async function ingest(
       status: 'ok',
       importRunId,
       drawDate: out.draw.drawDate,
+      rawPayloadId: stored.id,
       resultSetId: imported.resultSetId,
       version: imported.version,
       outcome: imported.outcome,

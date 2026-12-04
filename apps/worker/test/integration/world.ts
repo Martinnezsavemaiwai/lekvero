@@ -78,6 +78,10 @@ export class World {
   db!: TestDb;
   /** draw date → scenario served for getLotteryResult */
   byDate = new Map<string, Scenario>();
+  /** Served for by-date requests with no entry in `byDate` (default: HTTP 404). */
+  byDateFallback: Scenario | null = null;
+  /** Every date asked of getLotteryResult, in order. */
+  readonly byDateRequests: string[] = [];
   latest: Buffer | null = null;
   checker: CheckerMode = { type: 'agree' };
   checkerCalls = 0;
@@ -91,7 +95,9 @@ export class World {
       }
       if (req.path.endsWith('/getLotteryResult')) {
         const { date: day, month, year } = JSON.parse(req.body) as Record<string, string>;
-        return this.byDate.get(`${year}-${month}-${day}`) ?? { type: 'status', status: 404 };
+        const key = `${year}-${month}-${day}`;
+        this.byDateRequests.push(key);
+        return this.byDate.get(key) ?? this.byDateFallback ?? { type: 'status', status: 404 };
       }
       if (req.path.endsWith('/getcheckLotteryResult')) {
         this.checkerCalls++;
@@ -150,7 +156,7 @@ export class World {
     return createLogger('debug', sink);
   }
 
-  cli(client: GloClient, purger?: CachePurger) {
+  cli(client: GloClient, purger?: CachePurger, now?: () => Date) {
     const out: string[] = [];
     const err: string[] = [];
     const deps: CliDeps = {
@@ -159,6 +165,7 @@ export class World {
       actor: 'it-worker',
       log: this.logger(),
       ...(purger ? { purger } : {}),
+      ...(now ? { now } : {}),
       out: (l) => out.push(l),
       err: (l) => err.push(l),
     };
