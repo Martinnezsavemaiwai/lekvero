@@ -116,6 +116,13 @@ Offline only, like everything in the worker: it can only talk to a loopback GLO 
 - **`empty` is not proof of no draw.** A postponed draw on a date outside the candidates shows up only when someone looks. Check `report eras` for off-calendar dates and compare suspicious gaps with GLO's own announcements.
 - Found draws wait for `review inspect` and `approve` like any other import.
 
+## 4c. Public API (M7, `apps/api`)
+
+- The API connects as the reader (`API_DATABASE_URL`). It reads source metadata through the `published_result_provenance` view (migration 0008), never `raw_payload`.
+- A draw appears in the API only once its result set is VERIFIED and current. After `approve` or a correction, the API shows it within `CACHE_TTL_SECONDS` (default 60). Restarting the API clears its cache at once.
+- `/health` returns 503 `degraded` when the database is unreachable. Draw routes then answer 500 problem+json and are never cached.
+- Behind a proxy or CDN, set `TRUST_PROXY=true` so the rate limit sees client IPs, not the proxy's.
+
 ## 5. Guardrails and incidents
 
 - **Disabling triggers:** the table owner or a superuser can technically `ALTER TABLE … DISABLE TRIGGER`. **Never do this on a hosted database.** If it ever happens, treat it as an incident: record who, when and why, re-enable the triggers, and audit for changes made while they were off.

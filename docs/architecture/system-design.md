@@ -132,6 +132,7 @@ Conventions:
 - Draw dates use ISO 8601 (Gregorian). A `display_date_th` field gives the Buddhist-Era date.
 - An OpenAPI 3.1 spec is generated from the code and published at `/api/v1/openapi.json`.
 - Rate limiting happens at the edge (per-IP token bucket) plus a cheap in-app guard.
+- Source metadata comes from the `published_result_provenance` view, so the reader role never needs `raw_payload`. `/versions` publishes corrections without the operator or the reason (ADR-0006).
 
 ### Matching rules (local checker)
 

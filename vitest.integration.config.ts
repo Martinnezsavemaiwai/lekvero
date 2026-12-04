@@ -8,12 +8,14 @@ export default defineConfig({
       'packages/db/vitest.integration.config.ts',
       'apps/worker/vitest.integration.config.ts',
       'apps/worker/vitest.unit.config.ts',
+      'apps/api/vitest.integration.config.ts',
+      'apps/api/vitest.config.ts',
     ],
     coverage: {
       provider: 'v8',
-      include: ['apps/worker/src/**'],
-      // bin.ts is a 15-line wiring entry point; every behaviour it calls is covered.
-      exclude: ['apps/worker/src/bin.ts'],
+      include: ['apps/worker/src/**', 'apps/api/src/**'],
+      // bin.ts and server.ts are wiring entry points; every behaviour they call is covered.
+      exclude: ['apps/worker/src/bin.ts', 'apps/api/src/server.ts'],
       reporter: ['text-summary', 'text'],
       thresholds: { lines: 85, statements: 85, functions: 85, branches: 85 },
     },
