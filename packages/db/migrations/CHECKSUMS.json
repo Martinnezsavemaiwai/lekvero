@@ -6,5 +6,6 @@
   "0004_publication_event.sql": "eba5b8c6ab79399d9bca29929e40746ec651737b09db329e648a96d8e2a1f0a5",
   "0005_publication_event_guard.sql": "f64cad19f5c46297b61adee264bb4a4ea1a9763b73b3238ad39266e7d8dd44fb",
   "0006_calendar_probe.sql": "3bac60dcc235bc4ff220a34982dce85214ae120eaa57ea57f225fd4f3b01c94c",
-  "0007_calendar_probe_guard.sql": "527c05cca954cea1f161b2fe68975685a25c88f978e95669f6dc14dde43b468f"
+  "0007_calendar_probe_guard.sql": "527c05cca954cea1f161b2fe68975685a25c88f978e95669f6dc14dde43b468f",
+  "0008_published_result_provenance.sql": "76272fe7e489dc444deb615e71780ddc2dee5ced6a585cf9182bd2a6433fa008"
 }
