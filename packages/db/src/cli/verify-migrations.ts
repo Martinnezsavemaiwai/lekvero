@@ -91,6 +91,7 @@ const kit = (args: string[]) =>
     cwd: PKG,
     encoding: 'utf8',
     stdio: 'pipe',
+    shell: process.platform === 'win32', // pnpm is a .cmd shim on Windows
   });
 try {
   kit(['check', '--dialect', 'postgresql', '--out', 'migrations']);

@@ -29,6 +29,20 @@
       "when": 1794849961025,
       "tag": "0003_role_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795025383823,
+      "tag": "0004_publication_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795025392118,
+      "tag": "0005_publication_event_guard",
+      "breakpoints": true
     }
   ]
 }

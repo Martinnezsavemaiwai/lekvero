@@ -19,6 +19,13 @@ import { recordOfficialEvidence, recordOperatorReview, verifyResultSet } from '.
 import { storeRawPayload } from '../../src/raw-payload';
 import { sqlState } from '../../src/tx';
 import { urlFor } from './urls';
+import type { ItContext } from './urls';
+
+declare module 'vitest' {
+  export interface ProvidedContext {
+    lekvero: ItContext;
+  }
+}
 
 export const FIXTURE_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
