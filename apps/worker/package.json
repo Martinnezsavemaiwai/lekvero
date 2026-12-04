@@ -1,0 +1,24 @@
+{
+  "name": "@lekvero/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-only ingestion worker and operator CLI (M5). Live GLO access is not enabled.",
+  "scripts": {
+    "cli": "tsx src/bin.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lekvero/db": "workspace:*",
+    "@lekvero/glo-client": "workspace:*",
+    "@lekvero/shared": "workspace:*",
+    "@lekvero/validation": "workspace:*",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "@types/pg": "^8.23.1"
+  }
+}
