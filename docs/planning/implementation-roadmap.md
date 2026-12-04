@@ -162,6 +162,8 @@ flowchart LR
 **Testing**: Supertest/inject integration tests, schema contract tests and a k6 smoke load test.
 **Dependencies**: M5. It can start against seeded data before M6.
 
+**Status (ADR-0006)**: built and tested. A Node load-smoke script stands in for k6: p95 was 1.7 ms at 200 req/s locally with the cache on, and 4.6 ms with it off. The staging load test moves to M9.
+
 ### M8 — Web frontend (`apps/web`)
 **Deliverables**:
 - pages: latest result, archive (by year), draw detail, number checker, about/sources/disclaimer,

@@ -7,17 +7,18 @@ An **informational** Thai Government Lottery (สลากกินแบ่ง�
 
 ## Status
 
-| Milestone                               | State                                                                              |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| Research & architecture (`docs/`)       | Done, reviewed                                                                     |
-| M0: data contracts & fixtures           | Done (inquiry email drafted, **not sent**)                                         |
-| M1: repository foundation               | Done                                                                               |
-| M2: matching engine                     | Done                                                                               |
-| M3: PostgreSQL schema, lifecycle, roles | Done (merged in PR #1)                                                             |
-| M4: offline GLO client infrastructure   | Done (merged in PR #2)                                                             |
-| M5: offline ingestion + operator review | Done (merged in PR #3)                                                             |
-| M6: draw calendar + backfill (offline)  | Implemented on `claude/m6-backfill`; live run waits for GLO permission and staging |
-| M7+: public API, web UI, deployment     | Not started                                                                        |
+| Milestone                               | State                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| Research & architecture (`docs/`)       | Done, reviewed                                                        |
+| M0: data contracts & fixtures           | Done (inquiry email drafted, **not sent**)                            |
+| M1: repository foundation               | Done                                                                  |
+| M2: matching engine                     | Done                                                                  |
+| M3: PostgreSQL schema, lifecycle, roles | Done (merged in PR #1)                                                |
+| M4: offline GLO client infrastructure   | Done (merged in PR #2)                                                |
+| M5: offline ingestion + operator review | Done (merged in PR #3)                                                |
+| M6: draw calendar + backfill (offline)  | Done (merged in PR #4); live run waits for GLO permission and staging |
+| M7: public read API                     | Implemented on `claude/m7-public-api` (ADR-0006)                      |
+| M8+: web UI, deployment                 | Not started                                                           |
 
 ## Layout
 
@@ -52,6 +53,20 @@ pnpm format                    # or format:check
 
 pnpm --filter @lekvero/api dev # http://127.0.0.1:4000/health
 pnpm --filter @lekvero/web dev # http://localhost:3000
+```
+
+### Public API (M7)
+
+With `API_DATABASE_URL` set (the `lekvero_api` reader login), `pnpm --filter @lekvero/api dev`
+serves the read API at `http://127.0.0.1:4000/api/v1`. The contract is at
+`/api/v1/openapi.json`. The main routes are `/draws/latest`, `/draws`, `/draws/{date}`,
+`/draws/{date}/versions`, `/draws/{date}/check?numbers=…` and `/prize-categories`.
+Only current, verified results are returned (see
+[ADR-0006](docs/adr/0006-public-read-api.md)). Without a database, only `/health`
+and the OpenAPI document work.
+
+```bash
+pnpm --filter @lekvero/api load-smoke -- http://127.0.0.1:4000 200 30 2024-03-01
 ```
 
 No test or dev command contacts GLO. Live ingestion is not implemented, and the
