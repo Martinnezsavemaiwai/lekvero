@@ -4,6 +4,7 @@ import {
   GloCheckEnvelopeSchema,
   GloLatestEnvelopeSchema,
   TicketNumberSchema,
+  filterResponseHeaders,
   mapGloDraw,
   unknownDrawKeys,
 } from '@lekvero/shared';
@@ -22,19 +23,6 @@ import { NodeHttpTransport } from './transport';
 import type { HttpTransport } from './transport';
 import { ENDPOINT_PATHS, systemClock } from './types';
 import type { Clock, GloEndpoint, RawExchange } from './types';
-
-/** Response headers kept for provenance; everything else (cookies, auth, WAF tokens) is dropped. */
-export const ALLOWED_RESPONSE_HEADERS: ReadonlySet<string> = new Set([
-  'date',
-  'content-type',
-  'content-length',
-  'cache-control',
-  'etag',
-  'last-modified',
-  'expires',
-  'age',
-  'x-cache',
-]);
 
 /** GLO documents at most 10 numbers per checker call. */
 export const MAX_CHECK_NUMBERS = 10;
@@ -225,30 +213,30 @@ export class GloClient {
             maxResponseBytes: this.config.maxResponseBytes,
           }),
         );
-        if (res.status === 429) {
-          throw new GloRateLimitedError(
-            parseRetryAfterMs(res.headers['retry-after'], this.clock.now()),
-          );
-        }
-        if (res.status < 200 || res.status > 299) throw new GloHttpError(res.status);
-
-        const responseHeaders: Record<string, string> = {};
-        for (const [k, v] of Object.entries(res.headers)) {
-          if (ALLOWED_RESPONSE_HEADERS.has(k)) responseHeaders[k] = v;
-        }
-        this.breaker.onSuccess();
-        return {
+        // Built before the status check: when GLO answered with a body, even an
+        // error status, ingestion can still store the exact bytes ("raw first").
+        const raw: RawExchange = {
           endpoint,
           url: url.toString(),
           method: 'POST',
           requestParams: params,
           httpStatus: res.status,
           fetchedAt: new Date(this.clock.now()),
-          responseHeaders,
+          responseHeaders: filterResponseHeaders(res.headers).kept,
           contentType: res.headers['content-type'] ?? null,
           body: res.body,
           attempts: attempt,
         };
+        if (res.status === 429) {
+          throw new GloRateLimitedError(
+            parseRetryAfterMs(res.headers['retry-after'], this.clock.now()),
+            raw,
+          );
+        }
+        if (res.status < 200 || res.status > 299) throw new GloHttpError(res.status, raw);
+
+        this.breaker.onSuccess();
+        return raw;
       } catch (err) {
         const e = err instanceof GloClientError ? err : undefined;
         if (!e || !e.retryable || attempt >= retry.maxAttempts) {

@@ -13,7 +13,7 @@ import {
   parseRetryAfterMs,
   resolveConfig,
 } from '../src';
-import { FakeClock } from './helpers/fake-glo';
+import { FakeClock } from '../src/testing';
 
 describe('offline guard (M4: no live access)', () => {
   it.each([

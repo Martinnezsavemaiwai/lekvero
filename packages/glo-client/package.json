@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Offline-only GLO API client infrastructure (M4). Live access is not enabled.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

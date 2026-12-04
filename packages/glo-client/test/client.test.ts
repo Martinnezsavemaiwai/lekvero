@@ -12,7 +12,7 @@ import {
   GloTimeoutError,
 } from '../src';
 import type { GloClientConfigInput, HttpTransport } from '../src';
-import { FakeClock, FakeGlo, fixture } from './helpers/fake-glo';
+import { FakeClock, FakeGlo, fixture } from '../src/testing';
 
 let glo: FakeGlo;
 let clock: FakeClock;
@@ -421,5 +421,44 @@ describe('rate limiting through the client', () => {
     ]);
     expect(outs).toHaveLength(4);
     expect(max).toBe(1);
+  });
+});
+
+describe('error responses keep the exact bytes that were received', () => {
+  it('a 4xx/5xx with a body exposes the raw exchange (allow-listed headers only)', async () => {
+    glo.enqueue({
+      type: 'status',
+      status: 404,
+      body: '<html>not found</html>',
+      headers: { 'content-type': 'text/html', 'set-cookie': 'sid=secret' },
+    });
+    const err = (await client({ retry: { maxAttempts: 1 } })
+      .getLatest()
+      .catch((e: unknown) => e)) as GloHttpError;
+    expect(err).toBeInstanceOf(GloHttpError);
+    expect(err.raw?.httpStatus).toBe(404);
+    expect(err.raw?.body.toString()).toBe('<html>not found</html>');
+    expect(err.raw?.responseHeaders['content-type']).toBe('text/html');
+    expect(err.raw?.responseHeaders).not.toHaveProperty('set-cookie');
+  });
+
+  it('a 429 keeps its body; network failures have no raw exchange', async () => {
+    glo.enqueue({
+      type: 'status',
+      status: 429,
+      body: 'slow down',
+      headers: { 'retry-after': '1' },
+    });
+    const limited = (await client({ retry: { maxAttempts: 1 } })
+      .getLatest()
+      .catch((e: unknown) => e)) as GloRateLimitedError;
+    expect(limited.raw?.body.toString()).toBe('slow down');
+
+    glo.enqueue({ type: 'reset' });
+    const net = (await client({ retry: { maxAttempts: 1 } })
+      .getLatest()
+      .catch((e: unknown) => e)) as GloNetworkError;
+    expect(net).toBeInstanceOf(GloNetworkError);
+    expect('raw' in net).toBe(false);
   });
 });
