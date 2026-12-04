@@ -73,6 +73,7 @@ erDiagram
 | `verification_check` | `OFFICIAL_EVIDENCE` requires `evidence_ref`. `VALIDATION` rows only while PENDING. Terminal sets accept only further OFFICIAL_EVIDENCE. Append-only |
 | `correction` | Composite FKs keep from/to in the same draw. `from ≠ to`. `from` must be the current set. `to` must be VERIFIED. Reason and approver required. Append-only |
 | `audit_log` | Written only by the SECURITY DEFINER trigger `lekvero_audit()`. Append-only |
+| `calendar_probe` | (M6, ADR-0005) One row per date asked during a backfill. CHECK outcome ∈ {FOUND, NO_DATA, FAILED}, CHECK slot `YYYY-MM-A\|B`, raw payload required unless FAILED. Append-only (no UPDATE/DELETE/TRUNCATE). Writer: SELECT, INSERT. Reader: none |
 
 No data table can be TRUNCATEd, and no row of a data table can be DELETEd, by any role (triggers), in addition to the missing privileges.
 

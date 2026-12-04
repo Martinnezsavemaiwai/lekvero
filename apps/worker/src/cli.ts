@@ -14,6 +14,8 @@ import type { Logger } from './logger';
 import { dispatchPurges } from './purge';
 import type { CachePurger } from './purge';
 import { DEFAULT_RECONCILE_LIMIT, MAX_RECONCILE_LIMIT, reconcile } from './reconcile';
+import { HISTORY_USAGE, runBackfillCommand, runReportCommand } from './cli-history';
+import { UsageError, id } from './usage';
 
 const DETECTED_BY = ['reconcile', 'validator', 'operator', 'public_report'] as const;
 
@@ -26,6 +28,8 @@ export interface CliDeps {
   readonly purger?: CachePurger;
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
+  /** Clock for "today" (ICT); injectable for tests. */
+  readonly now?: () => Date;
 }
 
 const USAGE = `lekvero-worker (offline-only; no live GLO access)
@@ -42,17 +46,11 @@ const USAGE = `lekvero-worker (offline-only; no live GLO access)
           [--detected-by ${DETECTED_BY.join('|')}]
   reject  <result-set-id> --operator <id> --reason <text> --content-hash <hex>
   purge run
+${HISTORY_USAGE}
 
 'approve' publishes a draw for the first time; 'correct' replaces a draw's published
 result. Both, and 'reject', need the --content-hash / --expect-current values printed
 by 'review inspect', so they only ever apply to exactly what was reviewed.`;
-
-class UsageError extends Error {}
-
-function id(arg: string | undefined, what = 'result-set id'): number {
-  if (!arg || !/^[0-9]+$/.test(arg)) throw new UsageError(`Expected a numeric ${what}.`);
-  return Number(arg);
-}
 
 function required<T extends string>(
   values: Record<string, string | boolean | undefined>,
@@ -260,6 +258,10 @@ export async function runCli(argv: readonly string[], deps: CliDeps): Promise<nu
         }
         return 0;
       }
+      case 'backfill':
+        return await runBackfillCommand([sub, ...rest], deps);
+      case 'report':
+        return await runReportCommand([sub, ...rest], deps);
       case 'purge': {
         if (sub !== 'run') throw new UsageError('purge run');
         if (!deps.purger) throw new UsageError('no purger configured');
