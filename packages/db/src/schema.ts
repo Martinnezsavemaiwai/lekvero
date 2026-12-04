@@ -395,6 +395,35 @@ export const publicationEvent = pgTable(
   ],
 );
 
+/**
+ * Append-only log of draw-calendar probes (M6). One row per date asked of the
+ * source during a backfill. The latest row per date is its current state, so a
+ * killed backfill resumes without asking again for dates already answered.
+ */
+export const calendarProbe = pgTable(
+  'calendar_probe',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    probeDate: date('probe_date', { mode: 'string' }).notNull(),
+    /** YYYY-MM-A (around the 1st) or YYYY-MM-B (around the 16th). */
+    slot: text('slot').notNull(),
+    outcome: text('outcome').notNull(),
+    importRunId: bigint('import_run_id', { mode: 'number' })
+      .notNull()
+      .references(() => importRun.id),
+    rawPayloadId: bigint('raw_payload_id', { mode: 'number' }).references(() => rawPayload.id),
+    detail: text('detail'),
+    probedAt: ts('probed_at').notNull().defaultNow(),
+  },
+  (t) => [
+    check('calendar_probe_outcome', sql`${t.outcome} IN ('FOUND','NO_DATA','FAILED')`),
+    check('calendar_probe_slot', sql`${t.slot} ~ '^[0-9]{4}-(0[1-9]|1[0-2])-[AB]$'`),
+    check('calendar_probe_raw', sql`(${t.outcome} = 'FAILED') OR (${t.rawPayloadId} IS NOT NULL)`),
+    index('calendar_probe_date_idx').on(t.probeDate, t.id),
+    index('calendar_probe_slot_idx').on(t.slot),
+  ],
+);
+
 /** Written only by SECURITY DEFINER triggers (migrations/0001); runtime roles cannot insert. */
 export const auditLog = pgTable(
   'audit_log',
