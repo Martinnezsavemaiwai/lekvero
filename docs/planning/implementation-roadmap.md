@@ -119,7 +119,7 @@ flowchart LR
 
 **Acceptance criteria**
 - Re-importing an identical payload creates **no** new version.
-- A changed payload for an already-verified draw creates version 2 in QUARANTINED and leaves the current pointer unchanged. Running `approve` creates a `correction` row, moves the pointer and writes `audit_log`.
+- A changed payload for an already-verified draw creates version 2 in QUARANTINED and leaves the current pointer unchanged. Running `correct` (the approval command for an already-published draw; `approve` is for first publication only) creates a `correction` row, moves the pointer and writes `audit_log`.
 - Each validation failure (bad count, bad near1, cross-check mismatch) quarantines the import and records `verification_check` rows.
 - An upstream outage leaves the DB unchanged and marks `import_run` FAILED.
 

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Byte-exact inputs: never convert line endings (hashes/checksums are verified).
+fixtures/** -text
+packages/db/migrations/** -text

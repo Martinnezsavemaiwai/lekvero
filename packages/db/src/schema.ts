@@ -349,6 +349,52 @@ export const correction = pgTable(
   ],
 );
 
+/**
+ * Transactional outbox for cache invalidation (M5). One row per approved
+ * publication / correction, inserted in the SAME transaction that moves the
+ * draw's current pointer, so a purge request can never be lost nor sent for a
+ * rolled-back change. Only the purge_* columns ever change (trigger, 0005).
+ */
+export const publicationEvent = pgTable(
+  'publication_event',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    drawId: integer('draw_id')
+      .notNull()
+      .references(() => draw.id),
+    kind: text('kind').notNull(),
+    /** Previous current result set; NULL for the first publication. */
+    fromResultSetId: bigint('from_result_set_id', { mode: 'number' }).references(
+      () => resultSet.id,
+    ),
+    toResultSetId: bigint('to_result_set_id', { mode: 'number' })
+      .notNull()
+      .references(() => resultSet.id),
+    approvedBy: text('approved_by').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    purgeStatus: text('purge_status').notNull().default('PENDING'),
+    purgeAttempts: integer('purge_attempts').notNull().default(0),
+    purgeNextAttemptAt: ts('purge_next_attempt_at').notNull().defaultNow(),
+    /** Set while a dispatcher owns the event; expires so a crashed dispatcher cannot strand it. */
+    purgeLeaseUntil: ts('purge_lease_until'),
+    purgeLastError: text('purge_last_error'),
+    purgedAt: ts('purged_at'),
+  },
+  (t) => [
+    unique('publication_event_to_unique').on(t.toResultSetId),
+    check('publication_event_kind', sql`${t.kind} IN ('PUBLISH','CORRECTION')`),
+    check('publication_event_from', sql`(${t.kind} = 'PUBLISH') = (${t.fromResultSetId} IS NULL)`),
+    check('publication_event_purge_status', sql`${t.purgeStatus} IN ('PENDING','DONE')`),
+    check(
+      'publication_event_purged',
+      sql`(${t.purgeStatus} = 'DONE') = (${t.purgedAt} IS NOT NULL)`,
+    ),
+    index('publication_event_pending_idx')
+      .on(t.purgeNextAttemptAt)
+      .where(sql`${t.purgeStatus} = 'PENDING'`),
+  ],
+);
+
 /** Written only by SECURITY DEFINER triggers (migrations/0001); runtime roles cannot insert. */
 export const auditLog = pgTable(
   'audit_log',

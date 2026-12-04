@@ -63,6 +63,8 @@ They are all additive, on a new database. Recovery means dropping and recreating
 
 ## 4. Operating the verification lifecycle
 
+> Since M5 the day-to-day workflow is the worker CLI (§4a and [ADR-0004](../adr/0004-ingestion-and-operator-review.md)). The low-level functions below still exist, but operators should not call them directly.
+
 - **Publishing:** a result is published only when it is VERIFIED. Attach official evidence (`recordOfficialEvidence`, with an `evidenceRef` naming the GLO artefact), then call `verifyResultSet`. Never mark something verified "because the JSON parsed".
 - **Corrections:** GLO changes a published draw. Ingestion stores it as a new QUARANTINED version. An operator then:
   1. compares it against official sources,
@@ -73,6 +75,29 @@ They are all additive, on a new database. Recovery means dropping and recreating
   Everything is audited.
 - **Bad data:** call `rejectResultSet` with a reason. VERIFIED and REJECTED are terminal.
 - **Audit:** `audit_log` is readable only by the owner and writer roles. It records the application actor (`lekvero.actor`) and the database login role.
+
+## 4a. Operator workflow (M5, `apps/worker`)
+
+Nothing is published automatically. All commands run as `pnpm --filter @lekvero/worker cli -- <command>` with `INGEST_DATABASE_URL` (writer role), `GLO_API_BASE_URL` (loopback only) and `LEKVERO_ENV=local|test`.
+
+| Step    | Command                                                                                                          | Effect                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Ingest    | `ingest latest` or `ingest date YYYY-MM-DD`                                                                                    | Stores raw bytes, imports a VALIDATED (or QUARANTINED) version, records sampled checker evidence, then **stops**                     |
+| Reconcile | `reconcile [--limit N]` (default 6, max 60)                                                                                    | Re-ingests the N most recent published draws (`import_run.trigger = reconcile`). A change becomes a QUARANTINED candidate; nothing is published |
+| List      | `review list [--status S] [--date D]`                                                                                          | Versions, status, and whether checker evidence passed                                                                                |
+| Inspect   | `review inspect <id>`                                                                                                          | Checks, raw-payload hash, diff against the current version, blockers, and the exact approve/correct/reject command to copy          |
+| Approve   | `approve <id> --operator … --reason … --evidence-ref … --content-hash … --expect-current none`                                 | First publication only. One transaction: review row, VERIFIED, pointer set, outbox event. The purge is attempted after it           |
+| Correct   | `correct <id> --operator … --reason … --evidence-ref … --content-hash … --expect-current <id> [--detected-by reconcile\|validator\|operator\|public_report]` | Replaces a published result. Same transaction as approve plus a `correction` row (`detected_by` defaults to `reconcile`)            |
+| Reject    | `reject <id> --operator … --reason … --content-hash …`                                                                        | Review FAIL and REJECTED, atomically                                                                                                 |
+| Purge     | `purge run`                                                                                                                    | Delivers queued cache purges and retries failed ones                                                                                 |
+
+- **Compare against an official artefact yourself** (the GLO PDF or announcement) and name it in `--evidence-ref`. Checker agreement only samples a few numbers in three prize categories.
+- A stale approval is refused (`StaleCandidateError`): a newer version exists, the current version moved, or the content differs from what `inspect` showed. Re-inspect, or reject the superseded version first.
+- A checker disagreement quarantines the version and it cannot be approved. Reject it, or wait for GLO to correct the draw and ingest again.
+- `approve` refuses a draw that is already published and `correct` refuses one that never was (`InvalidStateError`). The check runs under the draw lock, so the wrong command can never publish.
+- **Reconcile output:** one line per draw (`unchanged`, `candidate`, `missing_upstream`, `failed`) and a JSON summary. Exit code 1 means at least one draw failed to fetch; the others were still checked. `missing_upstream` (GLO returned no data for a draw we publish) changes nothing and is worth a manual look.
+- **Failed ingest:** run it again. Every step is idempotent and resumable. `import_run.stats` shows the phase and whether a body was received and stored.
+- **Pending purges** (`publication_event.purge_status = 'PENDING'`) are never lost. `purge run` retries them with backoff, and a crashed dispatcher's lease expires after 60 s.
 
 ## 5. Guardrails and incidents
 

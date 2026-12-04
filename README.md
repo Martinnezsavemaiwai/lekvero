@@ -7,24 +7,27 @@ An **informational** Thai Government Lottery (สลากกินแบ่ง�
 
 ## Status
 
-| Milestone                               | State                                                  |
-| --------------------------------------- | ------------------------------------------------------ |
-| Research & architecture (`docs/`)       | Done, reviewed                                         |
-| M0: data contracts & fixtures           | Done (inquiry email drafted, **not sent**)             |
-| M1: repository foundation               | Done                                                   |
-| M2: matching engine                     | Done                                                   |
-| M3: PostgreSQL schema, lifecycle, roles | Done (merged in PR #1)                                 |
-| M4: offline GLO client infrastructure   | Done on branch `claude/m4-glo-client`; awaiting review |
-| M5+: ingestion, public API, web UI      | Not started                                            |
+| Milestone                               | State                                                 |
+| --------------------------------------- | ----------------------------------------------------- |
+| Research & architecture (`docs/`)       | Done, reviewed                                        |
+| M0: data contracts & fixtures           | Done (inquiry email drafted, **not sent**)            |
+| M1: repository foundation               | Done                                                  |
+| M2: matching engine                     | Done                                                  |
+| M3: PostgreSQL schema, lifecycle, roles | Done (merged in PR #1)                                |
+| M4: offline GLO client infrastructure   | Done (merged in PR #2)                                |
+| M5: offline ingestion + operator review | Implemented on `claude/m5-ingestion`; awaiting review |
+| M6+: backfill, public API, web UI       | Not started                                           |
 
 ## Layout
 
 ```
 apps/
   api/        Fastify read-only API (currently only GET /health)
+  worker/     Offline-only ingestion + operator CLI (ingest, reconcile, review, approve, correct, reject, purge)
   web/        Next.js frontend (placeholder page)
 packages/
   shared/     Zod schemas, canonical draw model, matching engine, GLO data contracts
+  validation/ Layered validation rule engine (system design §4, layers 1-3; pure)
   db/         Drizzle schema, SQL migrations, import/verification repositories (PostgreSQL 17)
   glo-client/ Offline-only GLO API client: typed transport, retry/rate-limit/circuit policy (no live access)
 fixtures/glo/v1/   Archived GLO API responses + synthetic malformed cases (see its README)

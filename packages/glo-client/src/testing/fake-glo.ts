@@ -1,4 +1,5 @@
 /**
+ * TEST-ONLY entry point (`@lekvero/glo-client/testing`): never import from production code.
  * Local fake GLO server (loopback only) for offline tests.
  * Successful bodies are the ARCHIVED fixtures (fixtures/glo/v1), byte-for-byte.
  * Failure modes (resets, hangs, 5xx, 429, oversize, garbage) are SYNTHETIC.
@@ -31,8 +32,12 @@ export interface RecordedRequest {
   body: string;
 }
 
+/** Dynamic responder: return a Scenario to answer a request, or undefined to fall back to the queue. */
+export type FakeGloHandler = (req: RecordedRequest) => Scenario | undefined;
+
 export class FakeGlo {
   readonly requests: RecordedRequest[] = [];
+  private handler: FakeGloHandler | null = null;
   private queue: Scenario[] = [];
   private fallback: Scenario = { type: 'status', status: 500, body: 'no scenario queued' };
   private server = http.createServer((req, res) => this.handle(req, res));
@@ -41,6 +46,12 @@ export class FakeGlo {
   /** Responses are served FIFO; the last one repeats when the queue empties. */
   enqueue(...scenarios: Scenario[]): this {
     this.queue.push(...scenarios);
+    return this;
+  }
+
+  /** Answer by request content (e.g. per endpoint path) instead of strict FIFO order. */
+  setHandler(handler: FakeGloHandler | null): this {
+    this.handler = handler;
     return this;
   }
 
@@ -73,13 +84,14 @@ export class FakeGlo {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
     req.on('end', () => {
-      this.requests.push({
+      const recorded: RecordedRequest = {
         method: req.method ?? '',
         path: req.url ?? '',
         headers: req.headers,
         body: Buffer.concat(chunks).toString('utf8'),
-      });
-      const s = this.next();
+      };
+      this.requests.push(recorded);
+      const s = this.handler?.(recorded) ?? this.next();
       switch (s.type) {
         case 'body': {
           const body = Buffer.from(s.body);

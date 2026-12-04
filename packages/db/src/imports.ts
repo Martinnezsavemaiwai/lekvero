@@ -1,7 +1,7 @@
 import { and, desc, eq } from 'drizzle-orm';
 import type pg from 'pg';
 import { PRIZE_CATEGORIES } from '@lekvero/shared';
-import type { DrawResult, ValidationReport } from '@lekvero/shared';
+import type { DrawResult, ValidationIssue } from '@lekvero/shared';
 import { contentHash } from './canonical';
 import { UnstorableResultError } from './errors';
 import {
@@ -70,8 +70,24 @@ export interface RecordImportInput {
   readonly rawPayloadId: number;
   readonly importRunId?: number | null;
   readonly result: DrawResult;
-  /** Output of validateDrawResult(result) from @lekvero/shared. */
-  readonly validation: ValidationReport;
+  /**
+   * Output of `validateImport` (@lekvero/validation) or `validateDrawResult`
+   * (@lekvero/shared). A `layer` (system design §4) is recorded with each check.
+   */
+  readonly validation: ImportValidation;
+}
+
+/** The shape recordImport needs; @lekvero/db does not depend on @lekvero/validation. */
+export interface ImportValidation {
+  readonly ok: boolean;
+  readonly issues: readonly {
+    readonly severity: ValidationIssue['severity'];
+    readonly code: string;
+    readonly category?: string | undefined;
+    readonly message: string;
+    readonly layer?: number;
+  }[];
+  readonly layers?: Readonly<Record<number, { errors: number; warnings: number }>>;
 }
 
 export type RecordImportOutcome =
@@ -207,7 +223,10 @@ async function recordImportTx(
       checkKind: 'VALIDATION' as const,
       checkCode: 'validate_draw_result',
       outcome: validation.ok ? ('PASS' as const) : ('FAIL' as const),
-      details: { issueCount: validation.issues.length },
+      details: {
+        issueCount: validation.issues.length,
+        ...(validation.layers ? { layers: validation.layers } : {}),
+      },
       performedBy,
     },
     ...validation.issues.map((i) => ({
@@ -215,7 +234,7 @@ async function recordImportTx(
       checkKind: 'VALIDATION' as const,
       checkCode: i.code,
       outcome: i.severity === 'error' ? ('FAIL' as const) : ('WARN' as const),
-      details: { category: i.category ?? null, message: i.message },
+      details: { category: i.category ?? null, message: i.message, layer: i.layer ?? null },
       performedBy,
     })),
   ]);

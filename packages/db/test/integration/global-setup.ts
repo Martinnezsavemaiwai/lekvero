@@ -12,7 +12,25 @@ declare module 'vitest' {
   }
 }
 
+// One `vitest run` can start this setup for several projects (db + worker integration).
+// They must share ONE set of roles/passwords and one template database, so the first
+// caller provisions and the last one to finish tears down.
+const shared = globalThis as unknown as {
+  __lekveroIt?: { ctx: ItContext; users: number; teardown: () => Promise<void> };
+};
+
 export default async function setup(project: TestProject) {
+  if (shared.__lekveroIt) {
+    const s = shared.__lekveroIt;
+    s.users++;
+    project.provide('lekvero', s.ctx);
+    return async () => {
+      if (--s.users === 0) {
+        delete shared.__lekveroIt;
+        await s.teardown();
+      }
+    };
+  }
   const adminUrl = process.env.DATABASE_URL;
   if (!adminUrl) {
     throw new Error(
@@ -53,7 +71,7 @@ export default async function setup(project: TestProject) {
   await runMigrations(urlFor(adminUrl, ctx.roles.owner, ctx.template));
   project.provide('lekvero', ctx);
 
-  return async () => {
+  const teardown = async () => {
     const a = new pg.Client({ connectionString: adminUrl });
     await a.connect();
     try {
@@ -65,6 +83,14 @@ export default async function setup(project: TestProject) {
         await a.query(`DROP DATABASE ${a.escapeIdentifier(datname)} WITH (FORCE)`);
     } finally {
       await a.end();
+    }
+  };
+  const state = { ctx, users: 1, teardown };
+  shared.__lekveroIt = state;
+  return async () => {
+    if (--state.users === 0) {
+      delete shared.__lekveroIt;
+      await teardown();
     }
   };
 }

@@ -1,25 +1,10 @@
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type pg from 'pg';
+import { filterResponseHeaders } from '@lekvero/shared';
 import { PayloadTooLargeError, SensitiveDataError } from './errors';
 import { MAX_RAW_PAYLOAD_BYTES, rawPayload, source } from './schema';
 import { withTransaction } from './tx';
-
-/**
- * Response headers worth keeping for provenance. Everything else is dropped —
- * in particular cookies, auth headers and WAF/session tokens are NEVER stored.
- */
-export const ALLOWED_RESPONSE_HEADERS = new Set([
-  'date',
-  'content-type',
-  'content-length',
-  'cache-control',
-  'etag',
-  'last-modified',
-  'expires',
-  'age',
-  'x-cache',
-]);
 
 const SENSITIVE_KEY = /(pass(word)?|secret|token|api[-_]?key|auth|cookie|session|credential)/i;
 
@@ -74,13 +59,9 @@ export function prepareRawPayload(input: RawPayloadInput): PreparedRawPayload {
   const requestParams = input.requestParams ?? {};
   assertNoSensitiveKeys(requestParams);
 
-  const responseHeaders: Record<string, string> = {};
-  const droppedHeaderNames: string[] = [];
-  for (const [name, value] of Object.entries(input.responseHeaders ?? {})) {
-    const lower = name.toLowerCase();
-    if (ALLOWED_RESPONSE_HEADERS.has(lower)) responseHeaders[lower] = value;
-    else droppedHeaderNames.push(lower);
-  }
+  const { kept: responseHeaders, dropped: droppedHeaderNames } = filterResponseHeaders(
+    input.responseHeaders ?? {},
+  );
 
   let bodyJson: unknown;
   try {

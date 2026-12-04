@@ -1,0 +1,16 @@
+{
+  "name": "@lekvero/validation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Layered validation rule engine for imported draw results (pure, no I/O).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lekvero/shared": "workspace:*"
+  }
+}

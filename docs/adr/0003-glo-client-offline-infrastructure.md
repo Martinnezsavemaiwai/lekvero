@@ -52,5 +52,5 @@ Create `packages/glo-client`, a client for the three documented endpoints (`getL
 ## Consequences
 
 - **M5 can build on this unchanged.** It will provide the database wiring, scheduler and evidence workflow on top of this client, and will need a separate approval (and ADR) to enable live access.
-- **Duplicated header allow-list.** The list also exists in `packages/db` (`raw-payload.ts`). Consolidating it into `@lekvero/shared` is a small follow-up, deferred so M4 doesn't modify M3 code.
+- **Header allow-list:** it was duplicated in `packages/db`. M5 consolidated it into `@lekvero/shared` (`ALLOWED_RESPONSE_HEADERS`, `filterResponseHeaders`); see ADR-0004.
 - **No PDF downloads** (`api.glo.or.th`) and no proxy support. Both are deferred until live access is approved.

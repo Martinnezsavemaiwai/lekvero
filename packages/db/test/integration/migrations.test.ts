@@ -17,7 +17,7 @@ describe('migrations', () => {
     const { rows } = await t.owner.query(
       'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
     );
-    expect(rows[0].n).toBe(4);
+    expect(rows[0].n).toBe(6);
   });
 
   it('re-running migrations is a no-op', async () => {
@@ -26,7 +26,7 @@ describe('migrations', () => {
     const { rows } = await t.owner.query(
       'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
     );
-    expect(rows[0].n).toBe(4);
+    expect(rows[0].n).toBe(6);
   });
 
   it('objects are owned by the migration owner', async () => {

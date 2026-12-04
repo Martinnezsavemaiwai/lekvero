@@ -67,7 +67,11 @@ export class GloTimeoutError extends GloClientError {
 /** Non-2xx response. 5xx is retryable; other 4xx are not. */
 export class GloHttpError extends GloClientError {
   override readonly name = 'GloHttpError';
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    /** The exchange as received (body included) so ingestion can preserve the exact bytes. */
+    readonly raw: RawExchange | null = null,
+  ) {
     super('http', `Unexpected HTTP status ${status}`, status >= 500, status >= 500);
   }
 }
@@ -75,7 +79,10 @@ export class GloHttpError extends GloClientError {
 /** HTTP 429. Retryable, honouring Retry-After when present. */
 export class GloRateLimitedError extends GloClientError {
   override readonly name = 'GloRateLimitedError';
-  constructor(readonly retryAfterMs: number | null) {
+  constructor(
+    readonly retryAfterMs: number | null,
+    readonly raw: RawExchange | null = null,
+  ) {
     super('rate_limited', 'Upstream rate limit (HTTP 429)', true, true);
   }
 }
