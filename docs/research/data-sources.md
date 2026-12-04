@@ -219,9 +219,9 @@ Observed result items:
 1. **Licence and terms of use.** CC Non-Commercial with no version given and no API terms. Ask GLO for written permission before launch.
 2. **No SLA or versioning on the API.** The schema could change without notice (it already has: `n3` was added and the envelopes differ). Mitigations: archive every raw payload, validate against a strict schema, and alert on drift.
 3. **Draw calendar.** There is no endpoint that lists draws. The platform needs a curated calendar, which can be seeded by probing candidate dates (the 1st, 2nd, 16th, 17th, 30th, …) once during backfill.
-4. **Earliest coverage** lies somewhere between 2008 and 2011.
+4. **Earliest coverage** lies somewhere between 2008 and 2011. The M6 `backfill` (walking back until 6 empty slots) answers this once it may run against GLO (ADR-0005). The archived fixtures alone show draws from 2011-02-01 and none on the probed 2006–2010 dates.
 5. **Accuracy of historical prize amounts** is doubtful (see §3.3).
-6. **Exact draw on which the prize structure changed** is not confirmed (expected 2015).
+6. **Exact draw on which the prize structure changed** is not confirmed (expected 2015). `report eras` over the archived fixtures narrows it to after 2015-01-16 (legacy) and by 2020-01-17 (modern). The live backfill will pin the exact draw.
 7. **Corrections.** No mechanism was observed for how GLO publishes errata. Mitigation: re-fetch recent draws on a schedule and diff them.
 8. **N3 product.** It is a separate game. It is out of scope for the MVP, but its raw payload should still be stored.
 9. **WAF connection resets.** Need retry/backoff and alerting.

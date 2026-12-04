@@ -138,6 +138,7 @@ flowchart LR
 - The earliest covered draw and the first `last3f` draw are recorded in `docs/research/data-sources.md` (this closes open questions 4 and 6).
 
 **Testing**: a dry-run mode against the fixtures, then one supervised staging run.
+**Status (ADR-0005)**: built and tested offline against the fake GLO server. The staging run, and with it the first two acceptance criteria, wait for GLO's permission (M0), a live-access ADR and a staging environment (M9).
 **Risk**: the probe volume is roughly 15 years × 24 draws × about 2 probes ≈ 700 requests, which at 5 s each is about 1 hour. Run it once, off-peak.
 **Dependencies**: M5.
 

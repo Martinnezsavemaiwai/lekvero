@@ -7,23 +7,24 @@ An **informational** Thai Government Lottery (สลากกินแบ่ง�
 
 ## Status
 
-| Milestone                               | State                                                 |
-| --------------------------------------- | ----------------------------------------------------- |
-| Research & architecture (`docs/`)       | Done, reviewed                                        |
-| M0: data contracts & fixtures           | Done (inquiry email drafted, **not sent**)            |
-| M1: repository foundation               | Done                                                  |
-| M2: matching engine                     | Done                                                  |
-| M3: PostgreSQL schema, lifecycle, roles | Done (merged in PR #1)                                |
-| M4: offline GLO client infrastructure   | Done (merged in PR #2)                                |
-| M5: offline ingestion + operator review | Implemented on `claude/m5-ingestion`; awaiting review |
-| M6+: backfill, public API, web UI       | Not started                                           |
+| Milestone                               | State                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| Research & architecture (`docs/`)       | Done, reviewed                                                                     |
+| M0: data contracts & fixtures           | Done (inquiry email drafted, **not sent**)                                         |
+| M1: repository foundation               | Done                                                                               |
+| M2: matching engine                     | Done                                                                               |
+| M3: PostgreSQL schema, lifecycle, roles | Done (merged in PR #1)                                                             |
+| M4: offline GLO client infrastructure   | Done (merged in PR #2)                                                             |
+| M5: offline ingestion + operator review | Done (merged in PR #3)                                                             |
+| M6: draw calendar + backfill (offline)  | Implemented on `claude/m6-backfill`; live run waits for GLO permission and staging |
+| M7+: public API, web UI, deployment     | Not started                                                                        |
 
 ## Layout
 
 ```
 apps/
   api/        Fastify read-only API (currently only GET /health)
-  worker/     Offline-only ingestion + operator CLI (ingest, reconcile, review, approve, correct, reject, purge)
+  worker/     Offline-only ingestion + operator CLI (ingest, reconcile, backfill, report, review, approve, correct, reject, purge)
   web/        Next.js frontend (placeholder page)
 packages/
   shared/     Zod schemas, canonical draw model, matching engine, GLO data contracts

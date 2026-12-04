@@ -99,6 +99,23 @@ Nothing is published automatically. All commands run as `pnpm --filter @lekvero/
 - **Failed ingest:** run it again. Every step is idempotent and resumable. `import_run.stats` shows the phase and whether a body was received and stored.
 - **Pending purges** (`publication_event.purge_status = 'PENDING'`) are never lost. `purge run` retries them with backoff, and a crashed dispatcher's lease expires after 60 s.
 
+## 4b. Historical backfill (M6, `apps/worker`)
+
+Offline only, like everything in the worker: it can only talk to a loopback GLO (fake or mock) until a later ADR enables live access (ADR-0005).
+
+| Step | Command | Effect |
+|---|---|---|
+| Plan | `backfill --from YYYY-MM --to YYYY-MM --dry-run` | Lists, per slot, the dates a real run would still ask. No request, no write |
+| Run | `backfill [--from YYYY-MM] [--to YYYY-MM] [--max-requests N] [--stop-after-empty N] [--direction desc\|asc]` | Probes candidate dates slot by slot through `ingest` (trigger `backfill`), records every answer in `calendar_probe`, stops each slot at its draw. Publishes nothing |
+| Calendar | `report calendar --year YYYY` | Each slot of the year: `draw`, `empty`, `partial` or `unprobed` |
+| Eras | `report eras` | Earliest draw, first `last3f` draw, prize-structure eras and boundaries, anomalies, off-calendar dates, draws awaiting an operator |
+
+- **Resume:** run the same command again. Slots with a stored result and dates that answered "no data" are skipped, so a killed or budget-limited run never repeats a request.
+- **Exit code 1** means a probe failed. The failure is recorded (`calendar_probe.outcome = 'FAILED'`) and the date is asked again on the next run.
+- **`stopped: coverage_ended`** means N consecutive slots had no data (default 6). Walking back in time, that marks the earliest coverage.
+- **`empty` is not proof of no draw.** A postponed draw on a date outside the candidates shows up only when someone looks. Check `report eras` for off-calendar dates and compare suspicious gaps with GLO's own announcements.
+- Found draws wait for `review inspect` and `approve` like any other import.
+
 ## 5. Guardrails and incidents
 
 - **Disabling triggers:** the table owner or a superuser can technically `ALTER TABLE … DISABLE TRIGGER`. **Never do this on a hosted database.** If it ever happens, treat it as an incident: record who, when and why, re-enable the triggers, and audit for changes made while they were off.
